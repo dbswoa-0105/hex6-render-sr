@@ -1,0 +1,5 @@
+[
+  {"note": "예시 1 — 알루미늄 프레임 프로파일을 무광으로 (거칠기 ↑)", "match": "^EF_(Prf|TrkPrf|LCPost|Gusset)", "set": {"roughness": 0.7, "metalness": 0.6}},
+  {"note": "예시 2 — 체결 볼트를 좀 더 반짝이게", "match": "Screw|Bolt|SHCS|BHCS", "set": {"roughness": 0.12, "metalness": 1.0}},
+  {"note": "예시 3 — 문 · 스킨 유리를 더 투명하게 (0 = 안 보임, 1 = 불투명)", "match": "^EF_(Door|.*Skin)", "set": {"opacity": 0.12}}
+]

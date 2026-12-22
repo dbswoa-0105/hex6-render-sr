@@ -1,0 +1,9 @@
+# 실행 결과와 큰 파일
+hex6_out/
+*.pt
+*.mp4
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# HEX6 Studio 앱 (팀 설계 데이터)
+HEX6_Studio/

@@ -1,0 +1,61 @@
+HEX6 영상 렌더 키트 REV 06  (엘리스 주피터 터미널용)
+==========================================================
+
+[처음 한 번]
+  1) 이 zip 을 주피터 홈에 Upload
+  2) 터미널:  unzip -o ~/HEX6_render_kit.zip -d ~/hex6_render
+  3) 설치가 아직이면:  bash ~/hex6_render/setup_render.sh
+     (Blender 5.2 · ffmpeg · 한글 폰트 · playwright 크롬 · GPU 시험 — 이미 했으면 건너뜀)
+  * HEX6 Studio 는 ~/hex6/HEX6_Studio 에 압축 푼 그대로 두면 자동으로 찾음
+
+[1단계: 정지 화면으로 확인]
+  bash ~/hex6_render/hex6_render.sh stills
+  → ~/hex6_out/정지화면/정지화면_모음.jpg (11 장), 비교_NN.jpg (위 = 앱 화면 / 아래 = Blender)
+  → 재질 · 조명 · 간섭이 괜찮은지 먼저 봄
+
+[2단계: 장면 하나 영상]
+  bash ~/hex6_render/hex6_render.sh scene 7
+  → ~/hex6_out/HEX6_EFEM_영상_scene7.mp4 (+ _2배속.mp4)
+
+[3단계: 전체 영상 — 오래 걸리므로 창을 닫아도 돌게]
+  nohup bash ~/hex6_render/hex6_render.sh full > ~/hex6_out/full.log 2>&1 &
+  tail -f ~/hex6_out/full.log      (진행 보기, Ctrl+C = 보기만 끝냄)
+  끊기면 같은 명령 다시 실행 → 렌더한 프레임은 건너뛰고 이어서 함
+
+[멈추기]
+  새 터미널에서:  bash ~/hex6_render/stop.sh   (Ctrl+C 가 안 먹을 때)
+
+[AI 모델 학습 — 모델 2 개를 따로 학습해서 비교 (엘리스 GPU)]
+  1 회차:  MODEL=edsr  nohup bash ~/hex6_render/hex6_train.sh > ~/hex6_out/train.log 2>&1 &
+           (학습 데이터 녹화 48 장 → 정답 렌더 1080p 64샘플 → 입력 렌더 540p 8샘플 → EDSR형 학습 · 평가 · 클립)
+  2 회차:  MODEL=espcn nohup bash ~/hex6_render/hex6_train.sh > ~/hex6_out/train.log 2>&1 &
+           (같은 데이터로 ESPCN 학습 · 평가 · 클립 — 데이터 단계는 건너뜀)
+  진행 보기: tail -f ~/hex6_out/train.log   또는 노트북 HEX6_학습_시각화.ipynb (그래프 · 그림)
+  결과: ~/hex6_out/train/model_edsr/학습_리포트.html · ~/hex6_out/train/model_espcn/학습_리포트.html
+        ~/hex6_out/HEX6_클립_EDSR형.mp4 · HEX6_클립_ESPCN.mp4 · HEX6_클립_비교_확대_ESPCN_EDSR형.mp4
+  값: N=48 MINUTES=15 CLIP_FROM=185 CLIP_SEC=10   (두 회차는 같은 MINUTES 로 돌려야 공정한 비교)
+
+[값 바꾸기 — 명령 앞에 붙임]
+  SAMPLES=32   샘플 (적을수록 빠름, AI 노이즈 제거가 늘 켜져 있음 · 기본 64)
+  SCALE=50     해상도 % (기본 100 = 1920x1080)
+  FPS=30       녹화 프레임 수 (기본 30)
+  SPEED="2 4"  배속본 (기본 2)
+  REREC=1      녹화를 처음부터 다시 (앱을 고친 뒤)
+  예) SAMPLES=32 SCALE=50 bash ~/hex6_render/hex6_render.sh scene 3
+
+[재질 바꾸기]
+  materials_rules_예시.json 을 materials_rules.json 으로 복사해 고치면 다음 렌더부터 적용
+  (부품 이름 정규식 → roughness · metalness · opacity · color[선형 RGB])
+
+[구성]
+  hex6_render.sh     한 번에 실행 (녹화 → 렌더 → 합성)
+  rec_hex6.py        녹화: 앱을 화면 없는 크롬으로 열어 프레임마다 형상 · 위치 · 카메라 · 글자 화면 저장 (앱 파일은 안 고침)
+  rec_inject.js      녹화 때 앱 안에 넣는 코드
+  render_hex6.py     Blender Cycles (GPU) 렌더 · 앱 재질 규칙 · 핀 조명 · LPM 화면 · 카메라 앞 잘린 면 처리
+  compose_hex6.py    3D + 자막 합성 → 정지 화면 / mp4 / 배속본 (ffmpeg)
+  hex6_train.sh      AI 모델 학습 한 번에 (데이터 → 학습 → 평가 → 클립)
+  train_sr.py        학습 · 평가 · 학습_리포트.html
+  viz_hex6.py        노트북 그래프 (진행 · 학습 곡선 · 지표 · 비교 · 속도 · 영상)
+  apply_sr.py        학습 모델로 빠른 렌더 → 고화질 변환
+  stop.sh            작업 전부 멈추기
+  setup_render.sh    설치 (처음 한 번) · gpu_test.py / gpu_test2.py = GPU 시험
